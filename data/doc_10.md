@@ -19,9 +19,3 @@ A Ruleset defines a specific business logic task or operation within a workflow.
 ## Related terms
 
 [###### Rule](https://docs.fluentcommerce.com/by-type/glossary_term/rule)
-
-### [Holger Lierse](https://docs.fluentcommerce.com/author/holger-lierse)
-
-##### Contributors:
-
-Ben HarrisonLesley Dean

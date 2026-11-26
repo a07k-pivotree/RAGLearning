@@ -63,5 +63,3 @@ Order Type Length Limit (ORDER Workflows)
 
 When you define an Order Type, keep the value **18 characters or fewer**.   
 Order Types are used as part of the workflow identifier (for example, `` `ORDER::MY_TYPE` ``), so longer values may prevent the correct workflow from being applied.
-
-Workflow Naming Convention

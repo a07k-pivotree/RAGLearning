@@ -85,5 +85,3 @@ This section contains articles explaining how workflows orchestrate end to end b
 [Inventory Catalog Workflow Template](https://docs.fluentcommerce.com/building-blocks/inventory-catalogue-workflow-template)
 
 [Location Workflow Templates](https://docs.fluentcommerce.com/building-blocks/location-workflow-templates)
-
-[Explore This Category](/explore-categories/n6982e48f_e670_01a2_e7f1_8835ede56fff)

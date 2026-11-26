@@ -99,11 +99,7 @@ The Connector Builder, along with the Connector Library and Integrations Guideli
   The OMX Workﬂow Framework does not have any business logic. It allows customised solutions to be built by ensuring business logic is not baked into the APIs or Framework.
 * The UX Framework provides the best user experience for retail staff that engage with Fluent Order Management.
 
-### [Matthew Hesford](https://docs.fluentcommerce.com/author/matthew-hesford)
 
-##### Contributors:
-
-Anita GuCille Schliebitz
 
 #### Knowledge Tracks Related To This Topic
 

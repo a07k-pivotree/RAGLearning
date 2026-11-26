@@ -1,6 +1,7 @@
 # fetch_docs.py
 # Theme: order lifecycle / orchestration in Fluent Commerce (public docs only)
 import os
+import re
 
 import requests
 from bs4 import BeautifulSoup
@@ -45,6 +46,15 @@ for i, url in enumerate(URLS, 1):
     start = text.find("\n# ")
     if start != -1:
         text = text[start:].strip()
+    # remove only the author/contributors block (content can follow it on long pages)
+    text = re.sub(
+        r"\n### \[[^\]]+\]\(https://docs\.fluentcommerce\.com/author/[^)]*\)"
+        r"(\s*\n#####\s*Contributors:\s*\n+[^\n]*)?",
+        "\n",
+        text,
+    )
+    # drop trailing "Explore This Category" navigation link
+    text = re.sub(r"\[Explore This Category\]\([^)]*\)\s*$", "", text).strip()
     with open(f"data/doc_{i:02d}.md", "w", encoding="utf-8") as f:
         f.write(f"SOURCE: {url}\n\n{text}")
     print(f"saved doc_{i:02d}.md  ({len(text)} chars)")

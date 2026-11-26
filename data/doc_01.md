@@ -199,7 +199,7 @@ Exception Audit Event
 
 Rule Actions are the single output of a Rule.Rules do not perform actions directly. Rather, they inform the Workflow Engine what it should do as a result of the rule execution. The Workflow Engine interprets the specific Action produced by the Rule and handles it appropriately.Most Actions are queued internally within the Workflow Engine and executed at the end of the current process.](https://docs.fluentcommerce.com/essential-knowledge/rule-actions)
 
-### [Holger Lierse](https://docs.fluentcommerce.com/author/holger-lierse)
+
 
 Warning
 

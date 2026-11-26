@@ -19,9 +19,3 @@ Orchestration Events sent from one workflow to another are called Cross Workflow
 ## Related terms
 
 [###### External Event](https://docs.fluentcommerce.com/by-type/glossary_term/external-event)
-
-### [Ben Harrison](https://docs.fluentcommerce.com/author/ben-harrison)
-
-##### Contributors:
-
-Lesley DeanHolger Lierse
