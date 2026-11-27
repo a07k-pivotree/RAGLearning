@@ -27,3 +27,12 @@ Short docs (the three glossary pages) are a single chunk at every size, so chunk
   mid-table. A heading-aware or table-aware splitter would help.
 - Code blocks keep their line numbers (`1{ 2 "name": ...`), which is noise for embeddings.
 - The "Author / Changed on" metadata lines remain at the top of the first chunk of each doc.
+
+## Day 4: embeddings
+
+- Model: `gemini-embedding-2` (docs prefixed `title: none | text: ...`, queries `task: search result | query: ...`); `gemini-embedding-001` also exists as fallback.
+- Vector length: 3072 numbers per chunk (42 chunks, `embeddings.json` is about 1.9 MB, git-ignored, regenerate with `python embed.py`).
+- Surprise: the cake question still scored 0.54 (real questions 0.75-0.82), and its top hits were stack-trace chunks full of JSON line numbers (doc_01_010/011), so the Day 3 "code samples keep line numbers" issue shows up in search as junk that matches everything weakly.
+
+Similarity check (`python check_similarity.py`): "What is an orchestration event?" -> glossary page first (0.823). "How does a workflow run a ruleset?" -> ruleset glossary first (0.747).
+Top result that looks wrong: "How do I name a workflow?" ranks `create-an-empty-workflow` (0.742) above `workflow-naming-convention` (0.723), because the chunk there restates the naming rule. Not wrong exactly, but the dedicated page should win. Also "How does a workflow run a ruleset?" has the generic entities page at #3 (0.689).

@@ -1,4 +1,4 @@
-﻿annotated-types==0.8.0
+annotated-types==0.8.0
 anyio==4.16.0
 beautifulsoup4==4.15.0
 certifi==2026.11.20
@@ -13,6 +13,7 @@ httpcore2==2.16.2
 httpx2==2.16.2
 idna==3.20
 markdownify==1.2.4
+numpy==2.5.5
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==3.12
