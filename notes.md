@@ -36,3 +36,20 @@ Short docs (the three glossary pages) are a single chunk at every size, so chunk
 
 Similarity check (`python check_similarity.py`): "What is an orchestration event?" -> glossary page first (0.823). "How does a workflow run a ruleset?" -> ruleset glossary first (0.747).
 Top result that looks wrong: "How do I name a workflow?" ranks `create-an-empty-workflow` (0.742) above `workflow-naming-convention` (0.723), because the chunk there restates the naming rule. Not wrong exactly, but the dedicated page should win. Also "How does a workflow run a ruleset?" has the generic entities page at #3 (0.689).
+
+## Day 5: line-number cleanup + Chroma
+
+**Cleaner (`clean_code_numbers` in chunk.py).** The Day 5 brief assumed line numbers sit on their own lines. They don't: the scraped pages glue
+the number to the start of each code line (`1{`, `2  "id": ...`, and a bare `15` for empty lines). All 13 code blocks in the corpus count 1..N in order,
+so the cleaner only strips a leading number inside a fenced block, and only when the whole block is numbered 1..N. Real numbers such as
+`"lineNumber": 42` are untouched (checked).
+
+Before/after characters: docs without code blocks lost 0 chars (8 of 13 docs). doc_01 29,929 -> 28,892 (-3.5%), doc_03 11,222 -> 11,044,
+doc_05 3,155 -> 3,148, doc_08 4,200 -> 4,139. No big drops, so it is not over-deleting.
+
+Chunk count: 42 -> **40** (line numbers were being counted as words). The stack-trace chunks (old doc_01_010/011) are gone from the cake question's top hits.
+But the cake score did not move (0.538 -> 0.537): the line numbers were not what made it score ~0.54. That is simply the floor for this model on an unrelated question.
+"How do I name a workflow?" is unchanged (create-an-empty-workflow 0.743 still above workflow-naming-convention 0.723).
+
+**Chroma.** `store.py` -> `chroma_db/` (collection `oms_docs`, cosine, 40 chunks, no hnsw warnings on chromadb 1.5.9). `query_chroma.py` works in a new process without re-storing.
+Its scores match the hand-made numpy search to 3 decimals, so storage and querying are correct.
