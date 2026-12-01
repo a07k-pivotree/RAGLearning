@@ -53,3 +53,44 @@ But the cake score did not move (0.538 -> 0.537): the line numbers were not what
 
 **Chroma.** `store.py` -> `chroma_db/` (collection `oms_docs`, cosine, 40 chunks, no hnsw warnings on chromadb 1.5.9). `query_chroma.py` works in a new process without re-storing.
 Its scores match the hand-made numpy search to 3 decimals, so storage and querying are correct.
+
+## Day 6: generation (rag.py)
+
+`python rag.py` retrieves the top 4 chunks, asks the model to answer using ONLY them (JSON: answer / sources / found_in_context),
+refuses when the best score is below `MIN_SCORE`, and checks that every cited chunk id was really retrieved.
+`python run_questions.py` runs `questions.json` (8 questions) and prints OK/BAD per question.
+
+**Model.** The brief said `gemini-3.8-flash` ("same as llm_test.py"), but llm_test.py uses `gemini-3.5-flash-lite`. `gemini-3.8-flash` and `gemini-3.5-flash`
+returned 503 "high demand" / 504 on every call today (flash-lite answered in ~0.5 s each time), so all results below are on **gemini-3.5-flash-lite**,
+which is now the default. Override with `LLM_MODEL=...`. `rag.py` also retries once on a 503.
+
+**Results, first run (MIN_SCORE 0.60):** all 8 correct.
+
+| Question | Top score | found_in_context | Expected | Correct? |
+|---|---|---|---|---|
+| What is an orchestration event? | 0.823 | True | answer | yes |
+| How does a workflow run a ruleset? | 0.747 | True | answer | yes (thin, see below) |
+| How do I name a workflow? | 0.743 | True | answer | yes |
+| What is a cross-workflow event? | 0.849 | True | answer | yes |
+| What does the Order Management Experience (OMX) do? | 0.781 | True | answer | yes |
+| How do I bake a cake? | 0.537 | False | refuse | yes (blocked by score guard) |
+| What is the capital of France? | 0.514 | False | refuse | yes (blocked by score guard) |
+| How do I set up UAE tax rules in Fluent? | 0.615 | False | refuse | yes (**passed** the 0.60 guard, the model refused it) |
+
+No hallucination and no wrong refusal. The UAE question is the interesting one: grep confirms the 13 pages never mention UAE, tax, VAT or GST, yet retrieval
+scored it 0.615, above my starting threshold. Only the prompt stopped it. I also ran the 3 refuse questions with the guard switched off (`MIN_SCORE=0`):
+the model said "I don't know" on all three, so the prompt works on its own and the threshold is a second layer.
+
+**Tuning MIN_SCORE (once).** Refuse questions topped out at 0.615; answer questions bottomed out at 0.743. Picked the midpoint, **0.68**.
+Re-ran all 8: still 8/8, and UAE is now also blocked by the score guard. Caveat: 8 questions is tiny, and the gap on the answer side is only 0.06,
+so a real in-scope question with a vaguer phrasing might score under 0.68 and be wrongly refused. Needs a proper eval in Month 2.
+
+**Citation checked by hand.** "What is an orchestration event?" cites doc_09_000. data/doc_09.md says: "An event of type ORCHESTRATION intended to execute a Ruleset in
+a Workflow when processed by the Workflow Engine" and the answer matches. The naming answer matches doc_06 (25 characters, A-Za-z, ISO/IEC 646, uppercase snake case)
+and doc_08 (18-character limit for the ORDER entitySubtype).
+
+**Failure / weak spot.** "How does a workflow run a ruleset?": the top retrieved chunk was doc_10_000 (the Ruleset definition) but the model cited only doc_09_000
+(Orchestration Event). The answer is correct but thin: it explains how an event triggers a ruleset, and never says what a ruleset is. Retrieval was fine,
+the model just chose one chunk. Also, "How do I name a workflow?" cites 4 chunks from 3 pages, one of them (order-workflow-templates-overview) is only loosely related.
+
+**Other:** a first one-liner test crashed with "client has been closed" because I created `genai.Client()` inline without keeping a reference. Keep the client in a variable.
