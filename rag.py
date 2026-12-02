@@ -57,7 +57,8 @@ def ask(question):
     # Guard 1: weak retrieval means do not even call the model
     if chunks[0]["score"] < MIN_SCORE:
         return {"answer": "I don't know. The documents don't cover this.",
-                "sources": [], "found_in_context": False, "top_score": chunks[0]["score"]}
+                "sources": [], "found_in_context": False, "top_score": chunks[0]["score"],
+                "retrieved": [c["id"] for c in chunks], "retrieved_urls": [c["source"] for c in chunks]}
 
     context = "\n\n".join(f"[{c['id']}] ({c['source']})\n{c['text']}" for c in chunks)
     prompt = f"{SYSTEM_RULES}\n\nCONTEXT:\n{context}\n\nQUESTION: {question}"
@@ -88,6 +89,8 @@ def ask(question):
     bad = [s for s in result.sources if s not in valid_ids]
     out = result.model_dump()
     out["top_score"] = chunks[0]["score"]
+    out["retrieved"] = [c["id"] for c in chunks]
+    out["retrieved_urls"] = [c["source"] for c in chunks]
     out["source_urls"] = sorted({c["source"] for c in chunks if c["id"] in result.sources})
     if bad:
         out["warning"] = f"Model cited ids that were not retrieved: {bad}"

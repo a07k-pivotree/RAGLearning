@@ -1,10 +1,17 @@
 [
-  {"q": "What is an orchestration event?", "should_answer": true},
-  {"q": "How does a workflow run a ruleset?", "should_answer": true},
-  {"q": "How do I name a workflow?", "should_answer": true},
-  {"q": "What is a cross-workflow event?", "should_answer": true},
-  {"q": "What does the Order Management Experience (OMX) do?", "should_answer": true},
+  {"q": "What is an orchestration event?", "should_answer": true, "expected_source": "https://docs.fluentcommerce.com/by-type/glossary_term/orchestration-event"},
+  {"q": "How does a workflow run a ruleset?", "should_answer": true, "expected_source": "https://docs.fluentcommerce.com/by-type/glossary_term/ruleset"},
+  {"q": "How do I name a workflow?", "should_answer": true, "expected_source": "https://docs.fluentcommerce.com/essential-knowledge/workflow-naming-convention"},
+  {"q": "What is a cross-workflow event?", "should_answer": true, "expected_source": "https://docs.fluentcommerce.com/by-type/glossary_term/cross-workflow-event"},
+  {"q": "What does the Order Management Experience (OMX) do?", "should_answer": true, "expected_source": "https://docs.fluentcommerce.com/essential-knowledge/order-management-experience-omx"},
+  {"q": "What are glossary terms?", "should_answer": true, "vague": true, "expected_source": ["https://docs.fluentcommerce.com/by-type/glossary_term/orchestration-event", "https://docs.fluentcommerce.com/by-type/glossary_term/ruleset", "https://docs.fluentcommerce.com/by-type/glossary_term/cross-workflow-event"]},
+  {"q": "Tell me about workflows.", "should_answer": true, "vague": true, "expected_source": "https://docs.fluentcommerce.com/essential-knowledge/workflows-and-workflow-builder"},
+  {"q": "What is the maximum length of a workflow description?", "should_answer": true, "table": true, "expected_source": "https://docs.fluentcommerce.com/by-type/create-an-empty-workflow"},
+  {"q": "In the pre-order workflow example, what happens when an order is in the HOLD status?", "should_answer": true, "table": true, "expected_source": "https://docs.fluentcommerce.com/essential-knowledge/order-workflow-templates-overview"},
   {"q": "How do I bake a cake?", "should_answer": false},
   {"q": "What is the capital of France?", "should_answer": false},
-  {"q": "How do I set up UAE tax rules in Fluent?", "should_answer": false}
+  {"q": "How do I set up UAE tax rules in Fluent?", "should_answer": false},
+  {"q": "How do I configure single sign-on (SSO) for Fluent Store users?", "should_answer": false},
+  {"q": "What is the price of a Fluent Commerce licence?", "should_answer": false},
+  {"q": "Who won the 2018 football World Cup?", "should_answer": false}
 ]

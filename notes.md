@@ -94,3 +94,82 @@ and doc_08 (18-character limit for the ORDER entitySubtype).
 the model just chose one chunk. Also, "How do I name a workflow?" cites 4 chunks from 3 pages, one of them (order-workflow-templates-overview) is only loosely related.
 
 **Other:** a first one-liner test crashed with "client has been closed" because I created `genai.Client()` inline without keeping a reference. Keep the client in a variable.
+
+## Day 7: fix thin answer, check tables, grow the test set
+
+Model for everything below: gemini-3.5-flash-lite, temperature 0. Free tier allows 15 generation requests/min, so `run_questions.py` now pauses 4.5 s per question.
+
+### Part 1: the thin ruleset answer
+
+**Cause.** Not "buried definition": the doc_10 chunk is short (79 words), starts with "A Ruleset defines a specific business logic task...", and was the top hit (0.747).
+The question asks *how* a workflow runs a ruleset, not *what* a ruleset is. doc_09 says "intended to execute a Ruleset in a Workflow", which answers the "how" directly,
+and the prompt says "keep the answer short". So the model answered what was asked and skipped the definition. The earlier "thin" judgment was partly my expectation, not a clear bug.
+
+**Changes tried** (all 8 questions re-run after each; pass/fail stayed 8/8 every time, so a pass/fail check would have hidden everything below):
+
+| Change | What happened to the ruleset answer | Other answers |
+|---|---|---|
+| A: prompt rule "If the question uses a technical term, first explain it" (k=4) | Still no ruleset definition; it explained "orchestration event" instead | Wording changed on 4 of 5 answers; naming answer gained the `entityType::entitySubtype` format |
+| B: TOP_K 4 -> 6 (with A) | Defined ruleset and cited doc_10 + doc_02 + doc_09 | Naming answer opened with a definition of "Workflow", cited 6 chunks incl. unrelated ones, dropped the 25-char rule |
+| B alone (k=6, no A) | No change: cites doc_09 only | none |
+
+**One run is not enough.** Even at temperature 0 the same question gave different answers run to run (A+B gave a ruleset definition on 2 of 4 repeats). So I measured 6 runs per config:
+
+| Config | Answer defines "ruleset" | Naming answer keeps the 25-char rule |
+|---|---|---|
+| baseline (k=4, no rule) | 0/6 | 6/6 |
+| A only | 0/6 | 5/6 |
+| B only | 0/6 | 5/6 |
+| A+B | 2/6 | 4/6 |
+
+**Decision: kept neither.** A+B gains 2/6 on the target and loses 2/6 on another question, so it is a trade, not a fix, and costs more tokens. `rag.py` is back to the baseline prompt and TOP_K = 4.
+Lesson: temperature 0 is not deterministic, so an answer change needs repeated runs before I believe it. This goes into the Month 2 evals.
+
+### Part 2: tables
+
+Tables in `data/` are readable Markdown (doc_04, doc_05, doc_08, doc_12). They flatten into one long line of `|` separators only after `chunk.py` joins words,
+and a chunk can start mid-table (doc_08_001 begins in the middle of the Workflow schema table). I wrote 2 questions whose answers live only in a table row:
+
+- "What is the maximum length of a workflow description?" -> "300 characters" (doc_08 schema table). Correct, cited doc_08_001, score 0.763.
+- "In the pre-order workflow example, what happens when an order is in the HOLD status?" -> moved to Hold until released, plus an email to the customer (doc_04 table). Correct, cited doc_04_001, score 0.737.
+
+**Tested, not a problem for now.** Left alone: no data or chunking changed, so no rebuild was needed (still 40 chunks, MIN_SCORE not affected). Both questions are now in questions.json (`"table": true`).
+Caveat: only 2 tables tried, both with short rows.
+
+### Part 3: 15 questions (9 should answer, 6 should refuse)
+
+"Exp. source in top 4" = retrieval found the right page. "Cited" = the model actually used it. Result 14/15.
+
+| # | Question | Top score | found | Exp. source in top 4 | Cited | Correct? |
+|---|---|---|---|---|---|---|
+| 1 | What is an orchestration event? | 0.823 | yes | yes | yes | yes |
+| 2 | How does a workflow run a ruleset? | 0.747 | yes | yes | **no** | yes, but thin |
+| 3 | How do I name a workflow? | 0.743 | yes | yes | yes | yes |
+| 4 | What is a cross-workflow event? | 0.849 | yes | yes | yes | yes |
+| 5 | What does OMX do? | 0.781 | yes | yes | yes | yes |
+| 6 | What are glossary terms? (vague) | 0.703 | **no** | yes | no | **NO: wrongly refused** |
+| 7 | Tell me about workflows. (vague) | 0.765 | yes | yes | yes | yes |
+| 8 | Max length of a workflow description? (table) | 0.763 | yes | yes | yes | yes |
+| 9 | Pre-order workflow, HOLD status? (table) | 0.737 | yes | yes | yes | yes |
+| 10 | How do I bake a cake? | 0.537 | no | n/a | n/a | yes (score guard) |
+| 11 | Capital of France? | 0.514 | no | n/a | n/a | yes (score guard) |
+| 12 | UAE tax rules in Fluent? | 0.615 | no | n/a | n/a | yes (score guard) |
+| 13 | Configure SSO for Fluent Store users? | 0.683 | no | n/a | n/a | yes (**model** refused; just above 0.68) |
+| 14 | Price of a Fluent Commerce licence? | 0.672 | no | n/a | n/a | yes (score guard, barely) |
+| 15 | Who won the 2018 World Cup? | 0.485 | no | n/a | n/a | yes (score guard) |
+
+(Out-of-scope topics verified absent from data/ with grep: UAE/tax, SSO/Okta/SAML, pricing/licence, football.)
+
+**Failure split.** Retrieval found the expected page for 9/9 in-scope questions. Both misses were on the generation side: #6 (refused) and #2 (right chunk retrieved, not cited, no definition).
+
+**Threshold.** Out-of-scope questions that use Fluent words score high: SSO 0.683 and licence 0.672 sit right at the 0.68 line, while the lowest real answer is 0.737.
+The gap is now about 0.05, smaller than the 0.06 I worried about on Day 6. The wrongly refused question (#6, 0.703) was above the threshold, so the **threshold did not cause it**; the model did, 5 of 5 repeats.
+Lowering the threshold would not help; raising it to the 0.71 midpoint would block SSO by score but risks real questions near 0.74. **Kept at 0.68.**
+The score guard alone would not have caught SSO (0.683); only the prompt's "I don't know" rule did. Both layers are needed.
+
+### What still fails
+
+- **"What are glossary terms?"** is refused every time although retrieval finds the glossary pages. The pages only carry the tagline "Terminology that will help you understand the content better" and never define the term in the body, so the refusal is defensible, but a user would expect an answer. Unfixed.
+- **Ruleset answer** still cites doc_09 and never says what a ruleset is (0/6 on the baseline).
+- **Cosine scores cannot separate in-domain-sounding out-of-scope questions** (SSO 0.683, licence 0.672) from real ones (0.737). The 0.68 threshold is a weak guard.
+- **Non-deterministic at temperature 0**, so single-run results are unreliable.
